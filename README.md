@@ -9,7 +9,7 @@ An eBPF scheduler monitor built with Aya in Rust. Attaches to the Linux `sched:s
 - Attaches an eBPF tracepoint program to `sched:sched_switch`.
 - On every thread switch, extracts the switched-out process identifier (`prev_pid`) from the tracepoint context and reads the command name directly from the task via `bpf_get_current_comm()`.
 - Records context switch counts and command names in a `PerCpuHashMap<u32, SwitchStat>` to prevent CPU contention and lost increments across cores (e.g. concurrent switches of the idle thread).
-- Userspace loader periodically drains and reads the BPF map every second.
+- Userspace loader reads the BPF map once per second (the entries are not removed; counts are cumulative).
 - At completion, sorts and displays the top-k processes with command names retrieved directly from kernel memory.
 - When `--comm <name>` is provided, sums switches across all entries sharing that exact command name and outputs `COMM <name> switches=<n>`. If no entry matches, it outputs `COMM <name> switches=0`.
 
@@ -95,7 +95,7 @@ PASS
 
 ### File Structure
 - `Cargo.lock`: Pinned workspace dependencies.
-- `ebpf-sched-toy/src/main.rs`: Userspace loader, tracepoint verification, map draining loop, CLI parser.
+- `ebpf-sched-toy/src/main.rs`: Userspace loader, tracepoint verification, periodic progress reporting loop, CLI parser.
 - `ebpf-sched-toy-ebpf/src/main.rs`: In-kernel eBPF tracepoint handler.
 - `ebpf-sched-toy-common/src/lib.rs`: Layout constants, shared `SwitchStat` struct, pure comm-sum and top-k selection logic with host unit tests.
 - `scripts/demo.sh`: Self-contained end-to-end verification and test harness.
@@ -117,7 +117,13 @@ offset: 56; size: 4;  next_pid
 The eBPF program reads `prev_pid` at offset 24 via `ctx.read_at(24)` and captures the current task comm via `bpf_get_current_comm()`.
 
 ### Why PerCpuHashMap
-Using a standard hash map with non-atomic increments loses counts when multiple CPU cores switch out the idle task (PID 0) simultaneously. `PerCpuHashMap` allocates per-CPU memory slots for each entry, eliminating lock contention and race conditions in the kernel. Userspace aggregates the per-CPU counts at drain time.
+Using a standard hash map with non-atomic increments loses counts when multiple CPU cores switch out the idle task (PID 0) simultaneously. `PerCpuHashMap` allocates per-CPU memory slots for each entry, eliminating lock contention and race conditions in the kernel. Userspace aggregates the per-CPU counts when reading the map.
+
+---
+
+## What I Would Do With It
+
+I would extend the program to also read `next_pid` and a timestamp from the same tracepoint, so that it can measure how long a process waits before it runs again (scheduling latency), not only how often it is switched out. After that I would point it at a real process, for example the Agave test validator, to see which of its threads are switched most often. I have not done either of these yet; both are plans, not results.
 
 ---
 

@@ -116,7 +116,7 @@ fn attach_tracepoint(ebpf: &mut aya::Ebpf) -> anyhow::Result<()> {
     Ok(())
 }
 
-fn sample_and_drain(
+fn sample_and_report(
     switch_counts: &PerCpuHashMap<&aya::maps::MapData, u32, SwitchStat>,
     seconds: u64,
 ) -> anyhow::Result<()> {
@@ -155,7 +155,7 @@ fn main() -> anyhow::Result<()> {
         .context("SWITCH_COUNTS map not found")?;
     let switch_counts: PerCpuHashMap<_, u32, SwitchStat> = PerCpuHashMap::try_from(map)?;
 
-    sample_and_drain(&switch_counts, opt.seconds)?;
+    sample_and_report(&switch_counts, opt.seconds)?;
 
     let final_stats = read_all_stats(&switch_counts)?;
     report_top_k(&final_stats, opt.top);
