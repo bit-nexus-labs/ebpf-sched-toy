@@ -1,0 +1,15 @@
+[package]
+name = "ebpf-sched-toy-ebpf"
+version = "0.1.0"
+edition.workspace = true
+
+[dependencies]
+ebpf-sched-toy-common = { path = "../ebpf-sched-toy-common" }
+aya-ebpf = { workspace = true }
+
+[build-dependencies]
+which = { workspace = true }
+
+[[bin]]
+name = "ebpf-sched-toy"
+path = "src/main.rs"

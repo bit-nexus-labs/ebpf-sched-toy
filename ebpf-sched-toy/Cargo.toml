@@ -1,0 +1,21 @@
+[package]
+name = "ebpf-sched-toy"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+ebpf-sched-toy-common = { path = "../ebpf-sched-toy-common", features = ["user"] }
+anyhow = { workspace = true, default-features = true }
+aya = { workspace = true }
+clap = { workspace = true, features = ["derive"] }
+libc = { workspace = true }
+
+[build-dependencies]
+anyhow = { workspace = true }
+aya-build = { workspace = true }
+cargo_metadata = { workspace = true }
+
+[[bin]]
+name = "ebpf-sched-toy"
+path = "src/main.rs"
